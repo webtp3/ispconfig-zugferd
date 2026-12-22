@@ -237,7 +237,7 @@ final class ZugferdInvoiceService
         // standalone FROMDATE-TODATE line. Never select arbitrary dates in prose.
         if (!$start && !$end) {
             $lines = preg_split('/\R/u', $description);
-            $datePattern = '(\d{2}\.\d{2}\.\d{4})';
+            $datePattern = '(\d{1,2}\.\d{1,2}\.\d{4})';
             $separator = '(?:\s*[-–—]\s*|\s+)';
             $periods = [];
             foreach ($lines as $index => $line) {
