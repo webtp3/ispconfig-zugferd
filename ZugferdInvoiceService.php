@@ -18,6 +18,27 @@ use horstoeko\zugferd\codelists\ZugferdElectronicAddressScheme;
  */
 final class ZugferdInvoiceService
 {
+    /** Return field names only, grouped by the party whose address needs correcting. */
+    public static function missingAddressFields(array $invoice, array $issuer): array
+    {
+        $missing = [];
+        foreach (['issuer' => $issuer, 'customer' => $invoice] as $party => $address) {
+            $fields = ['street', 'zip', 'city'];
+            if ($party === 'issuer') {
+                array_unshift($fields, 'company_name');
+            }
+            foreach ($fields as $field) {
+                if (empty($address[$field]) || trim((string)$address[$field]) === '') {
+                    $missing[$party][] = $field;
+                }
+            }
+            if (!self::country((string)($address['country'] ?? ''))) {
+                $missing[$party][] = 'country';
+            }
+        }
+        return $missing;
+    }
+
     /** @return string Final PDF bytes (not written to disk) */
     public static function mergePdf(
         array $invoice,
@@ -42,11 +63,8 @@ final class ZugferdInvoiceService
         }
         $sellerCountry = self::country((string)($issuer['country'] ?? ''));
         $buyerCountry = self::country((string)($invoice['country'] ?? ''));
-        if (empty($issuer['company_name']) || empty($invoice['street']) || empty($invoice['zip']) || empty($invoice['city']) || !$sellerCountry || !$buyerCountry) {
+        if (self::missingAddressFields($invoice, $issuer)) {
             throw new RuntimeException('Missing mandatory issuer/customer address data.');
-        }
-        if (empty($issuer['street']) || empty($issuer['zip']) || empty($issuer['city'])) {
-            throw new RuntimeException('Missing issuer address.');
         }
         if (empty($issuer['vat_id']) && empty($issuer['tax_id'])) {
             throw new RuntimeException('Issuer needs tax number or VAT ID.');
